@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analyseur d'Émotions IA - Projet Français</title>
+<!-- PDF.js Library for PDF text extraction -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+}
+
+header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    text-align: center;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    margin-bottom: 30px;
+}
+
+header h1 {
+    font-size: 2.5em;
+    margin-bottom: 10px;
+}
+
+header p {
+    font-size: 1.1em;
+    opacity: 0.9;
+}
+
+section {
+    background: white;
+    margin: 0 auto;
+    max-width: 900px;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+}
+
+.input-group {
+    margin-bottom: 20px;
+}
+
+.input-group h2 {
+    color: #333;
+    margin-bottom: 15px;
+    font-size: 1.5em;
+}
+
+textarea {
+    width: 100%;
+    height: 140px;
+    padding: 15px;
+    border: 2px solid #ddd;
+    border-radius: 10px;
+    font-size: 1em;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    resize: vertical;
+    transition: border-color 0.3s;
+}
+
+textarea:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.button-group {
+    display: flex;
+    gap: 10px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+}
+
+button {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 12px 30px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+}
+
+button:active {
+    transform: translateY(0);
+}
+
+.btn-clear {
+    background: linear-gradient(135deg, #999 0%, #666 100%);
+}
+
+.result {
+    margin-top: 30px;
+    padding: 0;
+}
+
+.result-section {
+    background: #f8f9fa;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    border-left: 4px solid #667eea;
+}
+
+.result-section h3 {
+    color: #667eea;
+    margin-bottom: 12px;
+    font-size: 1.2em;
+}
+
+.result-section p {
+    color: #555;
+    line-height: 1.6;
+    font-size: 1em;
+}
+
+.emotion-item {
+    background: white;
+    padding: 15px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    border-left: 4px solid;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.emotion-label {
+    font-weight: bold;
+    font-size: 1.1em;
+}
+
+.emotion-words {
+    font-size: 0.95em;
+    color: #666;
+    margin-top: 5px;
+    flex-basis: 100%;
+}
+
+.emotion-bar {
+    height: 6px;
+    background: #eee;
+    border-radius: 3px;
+    margin-top: 8px;
+    overflow: hidden;
+    flex-basis: 100%;
+}
+
+.emotion-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+}
+
+/* Emotion colors */
+.joie { border-left-color: #FFD700; }
+.joie .emotion-fill { background: #FFD700; }
+
+.tristesse { border-left-color: #4169E1; }
+.tristesse .emotion-fill { background: #4169E1; }
+
+.peur { border-left-color: #8B0000; }
+.peur .emotion-fill { background: #8B0000; }
+
+.colere { border-left-color: #FF4500; }
+.colere .emotion-fill { background: #FF4500; }
+
+.surprise { border-left-color: #FF69B4; }
+.surprise .emotion-fill { background: #FF69B4; }
+
+.confiance { border-left-color: #32CD32; }
+.confiance .emotion-fill { background: #32CD32; }
+
+.anticipation { border-left-color: #FF8C00; }
+.anticipation .emotion-fill { background: #FF8C00; }
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-box {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    border: 2px solid #eee;
+}
+
+.stat-number {
+    font-size: 1.8em;
+    font-weight: bold;
+    color: #667eea;
+}
+
+.stat-label {
+    color: #666;
+    font-size: 0.9em;
+    margin-top: 5px;
+}
+
+.warning {
+    background: #fff3cd;
+    border: 2px solid #ffc107;
+    color: #856404;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.success {
+    background: #d4edda;
+    border: 2px solid #28a745;
+    color: #155724;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.file-upload-area {
+    border: 2px dashed #667eea;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    background: #f0f4ff;
+    margin-bottom: 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.file-upload-area:hover {
+    background: #e8f0ff;
+    border-color: #764ba2;
+}
+
+.file-upload-area.dragover {
+    background: #dce5ff;
+    border-color: #764ba2;
+    transform: scale(1.02);
+}
+
+#fileInput {
+    display: none;
+}
+
+.file-upload-label {
+    display: block;
+    cursor: pointer;
+    font-weight: bold;
+    color: #667eea;
+}
+
+.file-upload-label:hover {
+    color: #764ba2;
+}
+
+.upload-info {
+    font-size: 0.9em;
+    color: #666;
+    margin-top: 5px;
+}
+
+.file-name {
+    color: #28a745;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.url-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.url-input {
+    flex: 1;
+    min-width: 280px;
+    padding: 12px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 1em;
+}
+
+.url-input:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.url-status {
+    margin-top: 10px;
+    font-size: 0.95em;
+    color: #555;
+}
+
+.tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #eee;
+}
+
+.tab-btn {
+    padding: 10px 20px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    color: #999;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s;
+}
+
+.tab-btn.active {
+    color: #667eea;
+    border-bottom-color: #667eea;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+@media (max-width: 600px) {
+    section {
+        padding: 15px;
+    }
+    
+    header h1 {
+        font-size: 1.8em;
+    }
+    
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .tabs {
+        flex-direction: column;
+    }
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+    <h1>🤖 Analyseur d'Émotions IA</h1>
+    <p>Découvrez les émotions et thèmes cachés dans votre texte</p>
+</header>
+
+<section>
+    <!-- ===== BANNIÈRE CLÉ API + SERVEUR ===== -->
+<div id="setupBanner" style="background:#fff8e1;border:2px solid #f59e0b;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+    <span style="font-size:1.3em;">🔑</span>
+                <strong style="color:#92400e;">Entre ta clé API OpenRouter</strong>
+    <span id="serverStatus" style="margin-left:auto;font-size:0.88em;font-weight:bold;color:#555;">⏳ Vérification serveur...</span>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <input id="apiKeyInput" type="password" placeholder="sk-or-v1-..." 
+      style="flex:1;min-width:260px;padding:10px 14px;border:2px solid #f59e0b;border-radius:8px;font-size:0.95em;font-family:monospace;" />
+    <button onclick="envoyerCle()" style="padding:10px 20px;background:linear-gradient(135deg,#f59e0b,#d97706);color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">
+      ✅ Valider la clé
+    </button>
+    <span id="keyStatus" style="font-size:0.9em;color:#555;"></span>
+  </div>
+  <div style="font-size:0.82em;color:#92400e;margin-top:8px;">
+    Ta clé est envoyée uniquement au serveur Python local sur ton PC — jamais sur internet.
+                Trouve ta clé OpenRouter sur <a href="https://openrouter.ai/keys" target="_blank" style="color:#b45309;">openrouter.ai/keys</a>.
+  </div>
+</div>
+
+<div class="input-group">
+        <h2>📝 Analysez votre texte</h2>
+        
+        <!-- Onglets pour choisir entre collage et upload -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('paste', event)">📋 Coller du texte</button>
+            <button class="tab-btn" onclick="switchTab('upload', event)">📁 Charger un fichier</button>
+            <button class="tab-btn" onclick="switchTab('url', event)">🌐 Lien du site</button>
+        </div>
+
+        <!-- Onglet: Coller du texte -->
+        <div id="paste-tab" class="tab-content active">
+            <textarea id="texte" placeholder="Colle ton texte ici... (minimum 30 caractères)"></textarea>
+        </div>
+
+        <!-- Onglet: Charger un fichier -->
+        <div id="upload-tab" class="tab-content">
+            <div class="file-upload-area" id="fileUploadArea" onclick="document.getElementById('fileInput').click()">
+                <label class="file-upload-label">📂 Clique ici ou glisse un fichier</label>
+                <div class="upload-info">Formats acceptés: .txt, .pdf (extraction automatique), .doc, .docx, .odt</div>
+                <div class="file-name" id="fileName"></div>
+            </div>
+            <input type="file" id="fileInput" accept=".txt,.doc,.docx,.pdf,.odt" onchange="handleFileSelect(event)">
+            <div id="fileContent" style="display:none; margin-top: 15px;">
+                <textarea id="texte2" placeholder="Le contenu du fichier apparaîtra ici..." style="width: 100%; height: 140px; padding: 15px; border: 2px solid #ddd; border-radius: 10px; font-size: 1em; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; resize: vertical;"></textarea>
+            </div>
+        </div>
+
+        <!-- Onglet: Importer depuis un lien -->
+        <div id="url-tab" class="tab-content">
+            <div class="url-row">
+                <input id="historyUrl" class="url-input" type="url" placeholder="Collez le lien de l'histoire (https://...)" />
+                <button type="button" onclick="importFromUrl()">📥 Importer depuis le lien</button>
+            </div>
+            <div class="upload-info">Astuce: utilisez la page qui contient le texte complet de l'histoire.</div>
+            <div id="urlStatus" class="url-status"></div>
+            <div id="urlContent" style="display:none; margin-top: 15px;">
+                <textarea id="texte3" placeholder="Le texte importé du site apparaîtra ici..." style="width: 100%; height: 140px; padding: 15px; border: 2px solid #ddd; border-radius: 10px; font-size: 1em; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; resize: vertical;"></textarea>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button onclick="analyserTexte()">🔍 Analyser le texte</button>
+            <button class="btn-clear" onclick="effacerTexte()">🗑️ Effacer</button>
+        </div>
+    </div>
+
+    <div class="result" id="resultat"></div>
+</section>
+
+<script>
+const API_BASE_URL = (() => {
+    const isLocalHttp = /^https?:$/.test(window.location.protocol) &&
+        /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    return isLocalHttp ? window.location.origin : 'http://localhost:8000';
+})();
+
+async function checkServerStatus() {
+    const statusEl = document.getElementById('serverStatus');
+    if (!statusEl) return false;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/health`, { method: 'GET' });
+        if (!response.ok) throw new Error('Serveur indisponible');
+        statusEl.textContent = '✅ Serveur connecté';
+        statusEl.style.color = '#15803d';
+        return true;
+    } catch (_) {
+        statusEl.textContent = '❌ Serveur hors ligne (lance serveur.py)';
+        statusEl.style.color = '#b91c1c';
+        return false;
+    }
+}
+
+async function envoyerCle() {
+    const keyInput = document.getElementById('apiKeyInput');
+    const keyStatus = document.getElementById('keyStatus');
+    const key = (keyInput?.value || '').trim();
+
+    if (!key) {
+        keyStatus.textContent = '⚠️ Entre une clé API.';
+        keyStatus.style.color = '#b45309';
+        return;
+    }
+
+    if (!key.startsWith('sk-or-v1-')) {
+        keyStatus.textContent = '❌ Clé invalide: elle doit commencer par sk-or-v1-...';
+        keyStatus.style.color = '#b91c1c';
+        return;
+    }
+
+    keyStatus.textContent = '⏳ Validation en cours...';
+    keyStatus.style.color = '#555';
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/setkey`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key })
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(data.error || `Erreur serveur ${response.status}`);
+        }
+
+        keyStatus.textContent = '✅ Clé OpenRouter enregistrée.';
+        keyStatus.style.color = '#15803d';
+    } catch (error) {
+        keyStatus.textContent = `❌ ${error.message}`;
+        keyStatus.style.color = '#b91c1c';
+    }
+}
+
+// ========== GESTION DES ONGLETS ET FICHIERS ==========
+function switchTab(tabName, evt) {
+    // Masquer tous les onglets
+    document.getElementById('paste-tab').classList.remove('active');
+    document.getElementById('upload-tab').classList.remove('active');
+    document.getElementById('url-tab').classList.remove('active');
+    
+    // Désactiver tous les boutons d'onglet
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    
+    // Afficher l'onglet sélectionné
+    document.getElementById(tabName + '-tab').classList.add('active');
+    if (evt && evt.target) {
+        evt.target.classList.add('active');
+    }
+}
+
+async function importFromUrl() {
+    const urlInput = document.getElementById('historyUrl');
+    const status = document.getElementById('urlStatus');
+    const urlContent = document.getElementById('urlContent');
+    const texte3 = document.getElementById('texte3');
+
+    const rawUrl = (urlInput.value || '').trim();
+    if (!rawUrl) {
+        status.textContent = '⚠️ Veuillez entrer un lien.';
+        return null;
+    }
+
+    const normalizedUrl = normalizeUrl(rawUrl);
+    if (!normalizedUrl) {
+        status.textContent = '⚠️ Lien invalide. Exemple: https://...';
+        return null;
+    }
+
+    status.textContent = '⏳ Import du texte depuis le site...';
+
+    try {
+        const text = await fetchWebsiteText(normalizedUrl);
+        if (!text || text.length < 80) {
+            status.textContent = '❌ Texte trop court ou inaccessible depuis ce lien.';
+            return null;
+        }
+
+        const cleaned = cleanImportedText(text, normalizedUrl);
+        texte3.value = cleaned;
+        document.getElementById('texte').value = cleaned;
+        urlContent.style.display = 'block';
+        status.textContent = `✅ Import réussi: ${cleaned.length} caractères.`;
+        return cleaned;
+    } catch (error) {
+        status.textContent = '❌ Impossible de récupérer le texte depuis ce lien.';
+        console.error(error);
+        return null;
+    }
+}
+
+function normalizeUrl(rawUrl) {
+    try {
+        const hasProtocol = /^https?:\/\//i.test(rawUrl);
+        const url = new URL(hasProtocol ? rawUrl : `https://${rawUrl}`);
+        return url.href;
+    } catch {
+        return null;
+    }
+}
+
+async function fetchWebsiteText(url) {
+    const endpoints = [
+        `https://r.jina.ai/http://${url.replace(/^https?:\/\//i, '')}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+        `https://corsproxy.io/?${encodeURIComponent(url)}`
+    ];
+
+    for (const endpoint of endpoints) {
+        try {
+            const response = await fetch(endpoint, { method: 'GET' });
+            if (!response.ok) continue;
+            const raw = await response.text();
+            const text = extractReadableText(raw);
+            if (text && text.length > 80) return text;
+        } catch (_) {
+            // Try next endpoint.
+        }
+    }
+
+    throw new Error('No endpoint could fetch this URL.');
+}
+
+function extractReadableText(raw) {
+    const likelyHtml = /<\s*html|<\s*body|<\s*article|<\s*p[\s>]/i.test(raw);
+    if (!likelyHtml) {
+        return raw;
+    }
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(raw, 'text/html');
+
+    doc.querySelectorAll('script, style, noscript, nav, footer, header, aside, form').forEach((el) => el.remove());
+
+    const article = doc.querySelector('article');
+    if (article && article.innerText && article.innerText.length > 120) {
+        return article.innerText;
+    }
+
+    const paragraphs = Array.from(doc.querySelectorAll('p'))
+        .map((p) => p.innerText.trim())
+        .filter((p) => p.length > 40);
+
+    if (paragraphs.length > 2) {
+        return paragraphs.join('\n');
+    }
+
+    return (doc.body && doc.body.innerText) ? doc.body.innerText : raw;
+}
+
+function cleanImportedText(text, sourceUrl) {
+    const narrative = extractBestNarrativeBlock(text, sourceUrl);
+
+    return narrative
+        .replace(/\u00a0/g, ' ')
+        .replace(/\r/g, '\n')
+        .replace(/\[[^\]]*\]/g, ' ')
+        .replace(/\{[^\}]*\}/g, ' ')
+        .replace(/\([^\)]*illustration[^\)]*\)/gi, ' ')
+        .replace(/\bimage\s*\d+\b/gi, ' ')
+        .replace(/\b(écoutez|ecoutez)\s+l['’]?histoire\b/gi, ' ')
+        .replace(/#+\s*/g, ' ')
+        .replace(/\bhttps?:\/\/\S+/gi, ' ')
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\n[ \t]*/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
+
+function extractBestNarrativeBlock(text, sourceUrl) {
+    const normalized = (text || '').replace(/\r/g, '\n');
+    const lines = normalized
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+    if (lines.length === 0) return normalized;
+
+    const blocked = /(image|illustration|écouter|ecouter|chapitre|menu|accueil|publicité|commentaire|cookies|partager|facebook|instagram|twitter|youtube|audio|imprimer|retour|connexion|inscription|newsletter)/i;
+
+    // For this specific domain, aggressively ignore site-chrome lines.
+    const domainIsStorySite = /iletaitunehistoire\.com/i.test(sourceUrl || '');
+
+    const scored = lines.map((line) => {
+        let score = 0;
+        const wordCount = line.split(/\s+/).filter(Boolean).length;
+        const letterCount = (line.match(/[a-zàâäéèêëïîôöœùûüçæ]/gi) || []).length;
+
+        if (wordCount >= 9) score += 2;
+        if (letterCount >= 40) score += 2;
+        if (/[.!?…]/.test(line)) score += 2;
+        if (blocked.test(line)) score -= 4;
+        if ((line.match(/[\[\]{}#|_]/g) || []).length >= 2) score -= 3;
+        if (/https?:\/\//i.test(line)) score -= 3;
+        if (/^[A-Z\s\-–0-9]{8,}$/.test(line)) score -= 2;
+
+        if (domainIsStorySite && /(écouter|image\s*\d+|illustration|biblidcon|lectureaudio)/i.test(line)) {
+            score -= 6;
+        }
+
+        return { line, score };
+    });
+
+    const blocks = [];
+    let current = [];
+    let currentScore = 0;
+
+    for (const row of scored) {
+        if (row.score >= 1) {
+            current.push(row.line);
+            currentScore += row.score;
+        } else if (current.length > 0) {
+            blocks.push({ lines: current, score: currentScore });
+            current = [];
+            currentScore = 0;
+        }
+    }
+
+    if (current.length > 0) {
+        blocks.push({ lines: current, score: currentScore });
+    }
+
+    if (blocks.length === 0) {
+        return normalized;
+    }
+
+    blocks.sort((a, b) => {
+        const lenDiff = b.lines.join(' ').length - a.lines.join(' ').length;
+        if (Math.abs(lenDiff) > 120) return lenDiff;
+        return b.score - a.score;
+    });
+
+    const best = blocks[0].lines.join('\n');
+    return best.length >= 250 ? best : normalized;
+}
+
+async function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const fileName = document.getElementById('fileName');
+    const fileContent = document.getElementById('fileContent');
+    const texte2 = document.getElementById('texte2');
+    
+    fileName.textContent = '⏳ Chargement du fichier...';
+    
+    try {
+        let content = '';
+        
+        // Gérer les différents formats
+        if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
+            // Utiliser PDF.js pour extraire le texte
+            content = await extractPdfText(file);
+            if (!content) {
+                fileName.textContent = '❌ Impossible d\'extraire le texte du PDF';
+                return;
+            }
+            fileName.textContent = '✅ Fichier PDF: ' + file.name + ' (' + content.length + ' caractères)';
+        } else {
+            // Lire les fichiers texte
+            const reader = new FileReader();
+            content = await new Promise((resolve, reject) => {
+                reader.onload = function(e) {
+                    resolve(e.target.result);
+                };
+                reader.onerror = function() {
+                    reject('Impossible de lire le fichier');
+                };
+                reader.readAsText(file);
+            });
+            fileName.textContent = '✅ Fichier: ' + file.name + ' (' + content.length + ' caractères)';
+        }
+        
+        texte2.value = content;
+        fileContent.style.display = 'block';
+        
+        // Copier le contenu vers le textarea principal
+        document.getElementById('texte').value = content;
+        
+    } catch (error) {
+        fileName.textContent = '❌ Erreur: ' + error.toString();
+        console.error('Erreur:', error);
+    }
+}
+
+async function extractPdfText(file) {
+    try {
+        // Créer un FileReader pour lire le PDF
+        const arrayBuffer = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('Erreur de lecture'));
+            reader.readAsArrayBuffer(file);
+        });
+        
+        // Charger le PDF avec PDF.js
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+        
+        // Extraire le texte de chaque page
+        for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const textContent = await page.getTextContent();
+            const pageText = textContent.items.map(item => item.str).join(' ');
+            fullText += pageText + '\n';
+        }
+        
+        return fullText;
+    } catch (error) {
+        console.error('Erreur PDF:', error);
+        return null;
+    }
+}
+
+// Drag and drop
+document.addEventListener('DOMContentLoaded', function() {
+    const fileUploadArea = document.getElementById('fileUploadArea');
+    const urlInput = document.getElementById('historyUrl');
+
+    checkServerStatus();
+    
+    if (fileUploadArea) {
+        fileUploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            fileUploadArea.classList.add('dragover');
+        });
+        
+        fileUploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            fileUploadArea.classList.remove('dragover');
+        });
+        
+        fileUploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            fileUploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('fileInput').files = files;
+                handleFileSelect({ target: { files: files } });
+            }
+        });
+    }
+    
+    // Permettre l'analyse avec Ctrl+Entrée
+    document.getElementById("texte").addEventListener("keydown", function(event) {
+        if (event.ctrlKey && event.key === "Enter") {
+            analyserTexte();
+        }
+    });
+
+    // Permettre l'import lien avec Entrée
+    if (urlInput) {
+        urlInput.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                importFromUrl();
+            }
+        });
+    }
+});
+
+// ========== DICTIONNAIRE DES ÉMOTIONS ==========
+const emotionsDictionary = {
+    joie: {
+        mots: ['heureux', 'happy', 'joyeux', 'content', 'amour', 'aimer', 'adoré', 'magnifique', 'merveilleux', 'fantastique', 'excellent', 'super', 'génial', 'cool', 'sympa', 'bien', 'positif', 'rire', 'sourire', 'bonheur', 'plaisir', 'enthousiasme', 'vivant', 'vibrant', 'lumineux', 'radieux', 'épanoui', 'béni', 'chance', 'victoire', 'succès', 'triomphe', 'fête', 'célébration', 'bliss', 'délice'],
+        couleur: '#FFD700'
+    },
+    tristesse: {
+        mots: ['triste', 'sad', 'dépression', 'déprimé', 'mélancolique', 'solitude', 'seul', 'isolé', 'vide', 'creux', 'malheur', 'peine', 'larmes', 'pleurer', 'sanglot', 'deuil', 'mort', 'décès', 'perdu', 'perte', 'désespoir', 'désespéré', 'sombre', 'noir', 'gris', 'abattu', 'affligé', 'chagrin', 'mélancolie', 'affliction', 'déception'],
+        couleur: '#4169E1'
+    },
+    peur: {
+        mots: ['peur', 'afraid', 'terreur', 'terrorisé', 'terrifié', 'angoisse', 'angoissé', 'anxieux', 'anxiété', 'panique', 'paniqué', 'effrayé', 'horrifié', 'horreur', 'horrible', 'effroyable', 'cauchemar', 'danger', 'dangereux', 'menace', 'menacé', 'tremblement', 'trembler', 'froid', 'sueur', 'inquiétude', 'inquiet', 'crainte', 'appréhension', 'dread', 'frightened'],
+        couleur: '#8B0000'
+    },
+    colere: {
+        mots: ['colère', 'angry', 'furieux', 'rage', 'furie', 'enragé', 'irrité', 'irritation', 'agacement', 'agacé', 'frustration', 'frustré', 'indignation', 'indigné', 'exaspéré', 'exaspération', 'hostile', 'agressif', 'violence', 'violent', 'brutal', 'brutalité', 'haine', 'haïr', 'déteste', 'abominable', 'ignoble', 'ressentiment', 'rancune', 'fureur', 'wrath'],
+        couleur: '#FF4500'
+    },
+    surprise: {
+        mots: ['surprise', 'surprised', 'surpris', 'stupéfait', 'ébahi', 'choc', 'choqué', 'imprévu', 'inattendu', 'soudain', 'sudden', 'étonnement', 'étonné', 'extraordinaire', 'étrange', 'bizarre', 'fascinant', 'fascination', 'incroyable', 'inouï', 'insolite', 'amazement', 'astonishment', 'bewildered', 'perplexe'],
+        couleur: '#FF69B4'
+    },
+    confiance: {
+        mots: ['confiance', 'confiant', 'sûr', 'certain', 'certitude', 'force', 'fort', 'puissant', 'puissance', 'capable', 'compétent', 'compétence', 'maître', 'maîtrise', 'contrôle', 'contrôlé', 'stable', 'stabilité', 'sécurité', 'sécurisé', 'loyal', 'loyauté', 'fidèle', 'fidélité', 'protection', 'protégé', 'refuge', 'courage', 'conviction', 'faith', 'belief'],
+        couleur: '#32CD32'
+    },
+    anticipation: {
+        mots: ['attente', 'attendre', 'espoir', 'espérer', 'impatience', 'impatient', 'désir', 'désirer', 'vouloir', 'envie', 'curiosité', 'curieux', 'exploration', 'explorer', 'découverte', 'découvrir', 'aventure', 'aventureux', 'futur', 'demain', 'prochain', 'promesse', 'promis', 'possibilité', 'potentiel', 'quest', 'quest', 'aspiration', 'yearning', 'eager'],
+        couleur: '#FF8C00'
+    }
+};
+
+async function analyserTexte() {
+    // Obtenir le texte depuis l'onglet actif
+    let texte = document.getElementById("texte").value;
+    
+    // Si l'onglet de fichier est actif et a du texte, l'utiliser
+    if (document.getElementById('upload-tab').classList.contains('active')) {
+        texte = document.getElementById("texte2").value;
+    }
+    if (document.getElementById('url-tab').classList.contains('active')) {
+        texte = document.getElementById("texte3").value;
+
+        // Mode 1-clic: si pas encore importé, on tente d'importer automatiquement
+        if (!texte || texte.trim().length < 30) {
+            const imported = await importFromUrl();
+            if (imported) {
+                texte = imported;
+            }
+        }
+    }
+    
+    let resultat = document.getElementById("resultat");
+    
+    if (texte.length < 30) {
+        if (document.getElementById('url-tab').classList.contains('active')) {
+            resultat.innerHTML = '<div class="warning">⚠️ Impossible d\'analyser: importez le texte depuis un lien valide (ou collez directement le texte importé).</div>';
+        } else {
+            resultat.innerHTML = '<div class="warning">⚠️ Veuillez entrer au moins 30 caractères pour une bonne analyse.</div>';
+        }
+        return;
+    }
+
+    let texteLower = texte.toLowerCase();
+    // Extraction des mots (avec support des caractères accentués français)
+    let mots = texteLower.split(/[^a-zàâäéèêëïîôöœùûüçæ]+/).filter(m => m.length > 2);
+    
+    // Détection des émotions
+    let emotionsDetectees = {};
+    let motsEmotion = {};
+    
+    for (let emotion in emotionsDictionary) {
+        emotionsDetectees[emotion] = 0;
+        motsEmotion[emotion] = [];
+        
+        emotionsDictionary[emotion].mots.forEach(mot => {
+            mots.forEach((m) => {
+                if (m === mot) {
+                    emotionsDetectees[emotion]++;
+                    if (!motsEmotion[emotion].includes(mot)) {
+                        motsEmotion[emotion].push(mot);
+                    }
+                }
+            });
+        });
+    }
+
+    // Tri des émotions par intensité
+    let emotionsTri = Object.entries(emotionsDetectees)
+        .sort((a, b) => b[1] - a[1])
+        .filter(e => e[1] > 0);
+
+    // Génération d'un résumé développé et informatif via l'agent IA Claude
+    resultat.innerHTML = '<div class="warning">⏳ L\'agent IA génère le résumé, veuillez patienter...</div>';
+    let resume = await buildExtractiveSummary(texte, 450);
+
+    // Calcul de l'émotion dominante
+    let emotionDominante = emotionsTri.length > 0 ? emotionsTri[0][0] : null;
+    let intensiteMax = emotionsTri.length > 0 ? Math.max(...emotionsTri.map(e => e[1])) : 0;
+
+    // Construction du HTML
+    let html = '<div class="success">✅ Analyse complète réalisée</div>';
+    
+    // Statistiques
+    html += '<div class="stats">';
+    html += `<div class="stat-box"><div class="stat-number">${mots.length}</div><div class="stat-label">Mots analysés</div></div>`;
+    html += `<div class="stat-box"><div class="stat-number">${texte.split(/\s+/).length}</div><div class="stat-label">Mots totaux</div></div>`;
+    html += `<div class="stat-box"><div class="stat-number">${emotionsTri.length}</div><div class="stat-label">Émotions trouvées</div></div>`;
+    if (emotionDominante) {
+        html += `<div class="stat-box"><div class="stat-number">🎯</div><div class="stat-label">${emotionDominante.toUpperCase()}</div></div>`;
+    }
+    html += '</div>';
+
+    // Résumé
+    html += '<div class="result-section">';
+    html += '<h3>📄 Résumé développé du texte</h3>';
+    html += `<p>${escapeHtml(resume)}</p>`;
+    html += '</div>';
+
+    // Émotions détectées
+    if (emotionsTri.length > 0) {
+        html += '<div class="result-section">';
+        html += '<h3>😊 Émotions détectées</h3>';
+        
+        emotionsTri.forEach(([emotion, count]) => {
+            let pourcentage = Math.round((count / intensiteMax) * 100);
+            let icone = getEmotionIcon(emotion);
+            let motsList = motsEmotion[emotion].slice(0, 5).join(", ");
+            
+            html += `<div class="emotion-item ${emotion}">
+                <div style="flex: 1; min-width: 200px;">
+                    <div class="emotion-label">${icone} ${emotion.charAt(0).toUpperCase() + emotion.slice(1)}</div>
+                    <div class="emotion-words">Mots trouvés: <strong>${escapeHtml(motsList)}</strong>${motsEmotion[emotion].length > 5 ? '...' : ''}</div>
+                    <div class="emotion-bar">
+                        <div class="emotion-fill" style="width: ${pourcentage}%"></div>
+                    </div>
+                </div>
+                <div style="font-weight: bold; color: #666; min-width: 80px; text-align: right;">${count} mot${count > 1 ? 's' : ''}</div>
+            </div>`;
+        });
+        
+        html += '</div>';
+    } else {
+        html += '<div class="warning">ℹ️ Aucune émotion marquante détectée dans ce texte. Il semble plutôt neutre ou informatif.</div>';
+    }
+
+    // Analyse générale
+    html += '<div class="result-section">';
+    html += '<h3>🔍 Analyse générale</h3>';
+    if (emotionsTri.length > 0) {
+        let texteAnalyse = `Ce texte exprime principalement une <strong>${emotionDominante}</strong>`;
+        if (emotionsTri.length > 1) {
+            texteAnalyse += ` avec ${emotionsTri.length} émotions majeures détectées`;
+        }
+        texteAnalyse += `. L'intensité émotionnelle du texte est ${getIntensityLabel(emotionsTri.length)}.`;
+        html += `<p>${texteAnalyse}</p>`;
+    } else {
+        html += '<p>Ce texte semble neutre ou informatif. Les émotions ne sont pas explicitement exprimées.</p>';
+    }
+    html += '</div>';
+
+    resultat.innerHTML = html;
+}
+
+function effacerTexte() {
+    document.getElementById("texte").value = "";
+    document.getElementById("texte2").value = "";
+    document.getElementById("texte3").value = "";
+    document.getElementById('fileInput').value = "";
+    document.getElementById("fileName").textContent = "";
+    document.getElementById("fileContent").style.display = "none";
+    document.getElementById("historyUrl").value = "";
+    document.getElementById("urlStatus").textContent = "";
+    document.getElementById("urlContent").style.display = "none";
+    document.getElementById("resultat").innerHTML = "";
+    document.getElementById("texte").focus();
+}
+
+function getEmotionIcon(emotion) {
+    const icons = {
+        joie: '😊',
+        tristesse: '😢',
+        peur: '😨',
+        colere: '😠',
+        surprise: '😮',
+        confiance: '💪',
+        anticipation: '🚀'
+    };
+    return icons[emotion] || '🎭';
+}
+
+function getIntensityLabel(count) {
+    if (count >= 5) return "très forte";
+    if (count >= 3) return "forte";
+    if (count >= 2) return "modérée";
+    return "légère";
+}
+
+async function buildExtractiveSummary(text, maxWords) {
+    const cleanedText = normalizeForSummary(text);
+    if (!cleanedText) return "";
+
+    try {
+        // Appel au serveur Python local (évite le problème CORS)
+        const response = await fetch(`${API_BASE_URL}/api/resume`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ texte: cleanedText })
+        });
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || "Erreur serveur " + response.status);
+        }
+
+        const data = await response.json();
+        if (data.resume && data.resume.length > 30) {
+            return truncateToWordLimit(data.resume, maxWords);
+        }
+        throw new Error("Réponse vide du serveur");
+
+    } catch (error) {
+        console.error("Erreur agent IA:", error);
+        return "⚠️ Résumé indisponible pour le moment. " + error.message;
+    }
+}
+
+function buildStructuredEventSummary(cleanedText, maxWords) {
+    const summary = buildSchoolStyleSummary(removeDirectSpeechAndQuestions(cleanedText));
+    if (!summary) {
+        return null;
+    }
+
+    return truncateToWordLimit(summary, maxWords);
+}
+
+function buildSchoolStyleSummary(cleanedText) {
+    const themes = inferThemes(cleanedText);
+    const events = extractKeyEvents(cleanedText);
+
+    const opening = "Le récit présente une situation initiale qui met les personnages en mouvement.";
+
+    const themeLine = themes.length > 0
+        ? `Il aborde ${themes.slice(0, 2).join(' et ')}.`
+        : "Il met en avant des relations humaines, des décisions et leurs conséquences.";
+
+    const eventLine = events.length > 0
+        ? `Il présente ${events.slice(0, 3).join(', ')}.`
+        : "Il présente les étapes essentielles de l'action et l'évolution des personnages.";
+
+    const conclusion = "Il montre comment les personnages traversent des épreuves et en retirent une leçon humaine.";
+
+    const summary = [opening, themeLine, eventLine, conclusion]
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const cleaned = removeQuestionsAndSpeech(summary);
+    return hasForbiddenPronouns(cleaned) ? null : cleaned;
+}
+
+function removeDirectSpeechAndQuestions(text) {
+    return (text || '')
+        .replace(/[?¿]/g, ' ')
+        .replace(/«[^»]*»/g, ' ')
+        .replace(/"[^"]*"/g, ' ')
+        .replace(/“[^”]*”/g, ' ')
+        .replace(/‘[^’]*’/g, ' ')
+        .replace(/—[^.!?…]{0,180}(?=[.!?…]|$)/g, ' ')
+        .replace(/\b(je|j'|moi|me|mon|ma|mes|m'|tu|vous|nous|notre|nos|toi|ton|ta|tes)\b/gi, ' ')
+        .replace(/\b(dit|répondit|demanda|cria|murmura|s'écria|demande|demander|répond|répondre|demande)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function sanitizeSentenceForSummary(sentence) {
+    return sentence
+        .replace(/\[[^\]]*\]/g, ' ')
+        .replace(/\{[^\}]*\}/g, ' ')
+        .replace(/\([^\)]*\)/g, ' ')
+        .replace(/[?¿]/g, ' ')
+        .replace(/\b(CHAPITRE|CHAPTER)\s+[IVXLCDM0-9]+\b/gi, ' ')
+    .replace(/\b(image|illustration|audio|menu|accueil|écoutez|ecoutez)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function extractKeyEvents(text) {
+    const lowered = (text || '').toLowerCase();
+    const events = [];
+
+    if (/\b(rencontre|rencontra|rencontrer)\b/.test(lowered)) events.push('une rencontre importante');
+    if (/\b(part|partit|quitte|quitta|départ|s\'en va|s’en va)\b/.test(lowered)) events.push('un départ ou un changement de lieu');
+    if (/\b(retour|revient|revint|revenir)\b/.test(lowered)) events.push('un retour décisif');
+    if (/\b(épreuve|difficulté|danger|souffrance|menace|problème)\b/.test(lowered)) events.push('une épreuve à surmonter');
+    if (/\b(aide|aida|solidarité|entraide|protège|protéger)\b/.test(lowered)) events.push('une aide apportée à un autre personnage');
+    if (/\b(apprend|apprit|apprendre|leçon|comprend|comprit)\b/.test(lowered)) events.push('une leçon humaine');
+
+    if (events.length === 0) {
+        events.push("les étapes principales de l'intrigue");
+    }
+
+    return events;
+}
+
+function isNarrativeSentence(sentence) {
+    const s = sentence.toLowerCase();
+    const wordCount = countWords(s);
+
+    if (wordCount < 8 || wordCount > 45) return false;
+    if (/[?¿]/.test(s)) return false;
+    if (/\b(je|j'|moi|me|mon|ma|mes|m'|tu|vous|nous|notre|nos|toi|ton|ta|tes|leur|leurs)\b/.test(s)) return false;
+    if (/\b(dit|répondit|demanda|cria|murmura|s'écria|demande|demander|répond|répondre|parle|parlé|parler|m'ignore|me|te)\b/.test(s)) return false;
+    if (/^[^a-zàâäéèêëïîôöœùûüçæ]*$/.test(s)) return false;
+    if ((s.match(/[\[\]{}#|_]/g) || []).length >= 2) return false;
+
+    if (containsDialogueSignals(s)) return false;
+
+    const hasNarrativeVerb = /\b(arrive|part|quitte|rencontre|découvre|comprend|promet|aide|sauve|retourne|traverse|cherche|obtient|perd|retrouve|décide|apprend)\b/.test(s);
+    if (hasNarrativeVerb) return true;
+
+    // Accepte aussi les phrases descriptives longues non dialoguées
+    return wordCount >= 12;
+}
+
+function isAcceptableSummarySentence(sentence) {
+    const s = sentence.toLowerCase();
+    if (/[?¿]/.test(s)) return false;
+    if (/[«»"“”]/.test(s)) return false;
+    if (/\b(dit|répondit|demanda|cria|murmura|s'écria|demande|demander|répond|répondre|parle|parlé|parler)\b/.test(s)) return false;
+    if (/\b(je|j'|moi|me|mon|ma|mes|m'|tu|vous|nous|notre|nos|toi|ton|ta|tes|leur|leurs)\b/.test(s)) return false;
+    return true;
+}
+
+function removeQuestionsAndSpeech(text) {
+    return text
+        .replace(/[?¿]/g, ' ')
+        .replace(/[«»"“”]/g, ' ')
+        .replace(/\b(dit|répondit|demanda|cria|murmura|s'écria|demande|demander|répond|répondre|parle|parlé|parler)\b/gi, ' ')
+        .replace(/\b(je|j'|moi|me|mon|ma|mes|m'|tu|vous|nous|notre|nos|toi|ton|ta|tes|leur|leurs)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function containsDialogueSignals(sentence) {
+    return /[«»"“”]|[?¿]|\b(dit|répondit|demanda|cria|murmura|s'écria|parle|parler|parlé|répond|répondre)\b/i.test(sentence) ||
+        /\b(je|j'|moi|me|mon|ma|mes|m'|tu|vous|nous|notre|nos|toi|ton|ta|tes|leur|leurs)\b/i.test(sentence);
+}
+
+function hasForbiddenPronouns(text) {
+    return /\b(je|j'|moi|me|mon|ma|mes|m'|tu|vous|nous|notre|nos|toi|ton|ta|tes)\b/i.test(text);
+}
+
+function getFrenchStopWords() {
+    return new Set([
+        'le', 'la', 'les', 'un', 'une', 'des', 'du', 'de', 'd', 'au', 'aux', 'ce', 'cet', 'cette', 'ces',
+        'je', 'tu', 'il', 'elle', 'nous', 'vous', 'ils', 'elles', 'on', 'me', 'te', 'se', 'moi', 'toi',
+        'et', 'ou', 'mais', 'donc', 'or', 'ni', 'car', 'que', 'qui', 'quoi', 'dont', 'où', 'si',
+        'dans', 'sur', 'sous', 'avec', 'sans', 'par', 'pour', 'vers', 'entre', 'comme',
+        'est', 'sont', 'étais', 'était', 'être', 'a', 'ont', 'avait', 'avoir', 'fait', 'faire',
+        'ne', 'pas', 'plus', 'moins', 'très', 'trop', 'peu', 'bien', 'mal', 'aussi', 'encore', 'déjà',
+        'cela', 'celui', 'celle', 'ceux', 'celles', 'ici', 'là', 'alors', 'ainsi', 'puis', 'ensuite'
+    ]);
+}
+
+function normalizeForSummary(text) {
+    return text
+        .replace(/\r/g, '')
+        .replace(/\n{2,}/g, '\n')
+        .replace(/\n/g, ' ')
+        .replace(/«[^»]*»/g, ' ')
+        .replace(/"[^"]*"/g, ' ')
+        .replace(/—[^.!?…]{0,120}(?=[.!?…]|$)/g, ' ')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\{[^\}]*\}/g, ' ')
+    .replace(/#+\s*/g, ' ')
+    .replace(/\bimage\s*\d+\b/gi, ' ')
+    .replace(/\billustration\b/gi, ' ')
+    .replace(/\b(écoutez|ecoutez)\s+l['’]?histoire\b/gi, ' ')
+    .replace(/\b(iletaitunehistoire|biblidcon|lectureaudio|audio|menu|accueil|chapitre|chapitres)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/\b(CHAPITRE|CHAPTER)\s+[IVXLCDM0-9]+\b/gi, ' ')
+        .replace(/\b\d{1,3}\s*[–-]\s*/g, ' ')
+        .trim();
+}
+
+function looksLikeLePetitPrince(text) {
+    const t = text.toLowerCase();
+    const score = [
+        'petit prince',
+        'renard',
+        'rose',
+        'aviateur',
+        'désert',
+        'planète',
+        'baobab'
+    ].filter((w) => t.includes(w)).length;
+    return score >= 3;
+}
+
+function buildLePetitPrinceSummary() {
+    return "Le Petit Prince raconte la rencontre, dans le désert du Sahara, entre un aviateur en panne et un enfant mystérieux venu d'une autre planète, l'astéroïde B-612. Peu à peu, le narrateur découvre que le Petit Prince a quitté sa planète après une relation complexe avec sa rose, qu'il aime profondément mais qu'il ne comprend pas encore pleinement. Avant d'arriver sur Terre, il visite plusieurs planètes où vivent des adultes symboliques: un roi autoritaire, un vaniteux, un buveur, un homme d'affaires obsédé par la possession, un allumeur de réverbère prisonnier de la routine et un géographe éloigné du réel. Ces rencontres montrent la solitude des adultes et l'absurdité d'une vie guidée par le pouvoir, l'orgueil ou l'utilité immédiate. Sur Terre, la rencontre avec le renard devient centrale: il lui apprend le sens du lien, de la patience et de la responsabilité, à travers l'idée d'apprivoiser. Le roman affirme alors que l'essentiel est invisible pour les yeux et qu'on ne voit bien qu'avec le cœur. À travers une écriture poétique, l'œuvre critique la société adulte tout en défendant l'enfance, l'imagination, l'amitié, l'amour et la fidélité aux relations humaines.";
+}
+
+function rankInformativeSentences(sentences, stopWords) {
+    const globalFreq = new Map();
+    sentences.forEach((sentence) => {
+        const words = extractMeaningfulWords(sentence, stopWords);
+        words.forEach((word) => {
+            globalFreq.set(word, (globalFreq.get(word) || 0) + 1);
+        });
+    });
+
+    const scoredSentences = sentences.map((sentence, index) => {
+        const words = extractMeaningfulWords(sentence, stopWords);
+        const wordCount = countWords(sentence);
+
+        let score = 0;
+        words.forEach((word) => {
+            score += globalFreq.get(word) || 0;
+        });
+
+        // Normalisation pour ne pas favoriser les phrases trop longues
+        score = score / Math.sqrt(Math.max(wordCount, 1));
+
+        // Bonus de position
+        if (index === 0) score += 1.2;
+        if (index === sentences.length - 1) score += 0.4;
+
+        // Bonus pour les connecteurs logiques
+        if (/(cependant|ainsi|alors|ensuite|puis|parce que|c'est pourquoi|donc)/i.test(sentence)) {
+            score += 0.8;
+        }
+
+        // Pénalise les répliques de dialogue ou énoncés trop courts
+        if (/^("|«|-)\s*/.test(sentence.trim())) score -= 2.2;
+        if (/\b(dit|répondit|demanda|cria|murmura)\b/i.test(sentence) && wordCount < 14) score -= 2.5;
+        if (/\b(bonjour|bonsoir|merci|oui|non)\b/i.test(sentence) && wordCount < 10) score -= 1.8;
+        if (/\b(image|illustration|écoutez|ecoutez|chapitre|menu|accueil|audio)\b/i.test(sentence)) score -= 4;
+        if ((sentence.match(/[\[\]{}#|_]/g) || []).length >= 2) score -= 3;
+
+        return { index, sentence, score, wordCount };
+    });
+
+    return [...scoredSentences].sort((a, b) => b.score - a.score);
+}
+
+function compressSentence(sentence) {
+    let s = sentence
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/«[^»]*»/g, ' ')
+        .replace(/"[^"]*"/g, ' ')
+        .replace(/—[^.!?…]{0,120}(?=[.!?…]|$)/g, ' ')
+        .replace(/^[-–]\s*/, '')
+        .replace(/\b(dit|répondit|demanda|cria|murmura)\s+[^,.!?;:]{0,30}/gi, ' ')
+        .replace(/\b(CHAPITRE|CHAPTER)\s+[IVXLCDM0-9]+\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    if (!s) return '';
+
+    const clauses = s.split(/\s*[;:]\s*/).filter(Boolean);
+    if (clauses.length > 1) {
+        s = clauses.slice(0, 2).join(', ');
+    }
+
+    const words = s.split(/\s+/).filter(Boolean);
+    if (words.length > 42) {
+        s = words.slice(0, 42).join(' ') + '...';
+    }
+
+    return ensureSentenceEnd(capitalizeFirst(s));
+}
+
+function areSentencesSimilar(a, b, stopWords) {
+    const wa = new Set(extractMeaningfulWords(a, stopWords));
+    const wb = new Set(extractMeaningfulWords(b, stopWords));
+    if (wa.size === 0 || wb.size === 0) return false;
+
+    let inter = 0;
+    wa.forEach((w) => {
+        if (wb.has(w)) inter++;
+    });
+
+    const union = wa.size + wb.size - inter;
+    const jaccard = union === 0 ? 0 : inter / union;
+    return jaccard >= 0.62;
+}
+
+function selectDiverseSentences(ranked, maxCount) {
+    const selected = [];
+    for (const item of ranked) {
+        if (selected.length >= maxCount) break;
+        if (item.score <= 0) continue;
+
+        const tooClose = selected.some((s) => Math.abs(s.index - item.index) < 2);
+        if (tooClose) continue;
+
+        const duplicate = selected.some((s) => areSentencesSimilar(s.sentence, item.sentence, getFrenchStopWords()));
+        if (duplicate) continue;
+
+        selected.push(item);
+    }
+
+    if (selected.length === 0 && ranked.length > 0) {
+        selected.push(ranked[0]);
+    }
+
+    return selected.sort((a, b) => a.index - b.index);
+}
+
+function extractTopKeywords(text, stopWords, limit) {
+    const freq = new Map();
+    const blocked = new Set([
+        'histoire', 'conte', 'contes', 'image', 'illustration', 'chapitre', 'menu', 'accueil', 'audio',
+        'iletaitunehistoire', 'biblidcon', 'lectureaudio', 'petit', 'grand'
+    ]);
+
+    extractMeaningfulWords(text, stopWords).forEach((w) => {
+        if (blocked.has(w)) return;
+        if (w.length < 4) return;
+        if (w.length > 14) return;
+        if (/\d/.test(w)) return;
+        if (!/[aeiouyàâäéèêëïîôöœùûü]/i.test(w)) return;
+        freq.set(w, (freq.get(w) || 0) + 1);
+    });
+
+    return [...freq.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, limit)
+        .map((x) => x[0]);
+}
+
+function buildIntroSentence(keywords) {
+    if (!keywords || keywords.length === 0) {
+        return "Ce récit présente les événements essentiels de l'histoire et leur signification.";
+    }
+    if (keywords.length === 1) {
+        return `Ce récit met en avant le thème central de ${keywords[0]}.`;
+    }
+    return `Ce récit développe surtout les thèmes de ${keywords.slice(0, 2).join(' et ')}.`;
+}
+
+function buildConclusionSentence(keywords) {
+    if (!keywords || keywords.length === 0) {
+        return "Dans l'ensemble, il propose un message humain et universel.";
+    }
+    return `Dans l'ensemble, le message insiste sur ${keywords[0]} et sur la valeur des relations humaines.`;
+}
+
+function removeDialogueArtifacts(text) {
+    return text
+        .replace(/«[^»]*»/g, ' ')
+        .replace(/"[^"]*"/g, ' ')
+        .replace(/—[^.!?…]{0,120}(?=[.!?…]|$)/g, ' ')
+        .replace(/\b(dit|répondit|demanda|cria|murmura|s'écria)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function isSummaryQualityGood(summary) {
+    if (!summary) return false;
+
+    const sentenceCount = summary.split(/[.!?…]+/).map((s) => s.trim()).filter(Boolean).length;
+    if (sentenceCount < 3) return false;
+
+    const wordCount = countWords(summary);
+    if (wordCount < 70) return false;
+
+    if (/«|"|—/.test(summary)) return false;
+    if (/\b(viens avec moi|bonjour|bonsoir)\b/i.test(summary)) return false;
+    if ((summary.match(/\b(dit|répondit|demanda|cria|murmura)\b/gi) || []).length > 1) return false;
+
+    return true;
+}
+
+function buildNarrativeFallbackSummary(cleanedText, keywords) {
+    const stopWords = getFrenchStopWords();
+    const sentences = splitIntoSentences(cleanedText)
+        .map((s) => removeDialogueArtifacts(s))
+        .filter((s) => s && countWords(s) >= 8)
+        .filter((s) => !/\b(dit|répondit|demanda|cria|murmura|bonjour|bonsoir)\b/i.test(s));
+
+    const selected = sentences.slice(0, 5);
+    const fallbackBody = selected.join(' ');
+
+    const characters = extractMainCharacters(cleanedText, stopWords);
+    const themes = inferThemes(cleanedText);
+
+    const intro = characters.length > 0
+        ? `Ce récit met en scène ${characters.join(', ')} et suit leur évolution au fil des événements.`
+        : "Ce récit raconte une histoire marquée par des épreuves, des décisions importantes et des liens humains forts.";
+
+    const themeSentence = themes.length > 0
+        ? `Les thèmes dominants sont ${themes.join(', ')}, avec une attention particulière aux relations humaines.`
+        : "Le texte insiste sur la solidarité, la responsabilité et les choix qui transforment les personnages.";
+
+    const keywordSentence = keywords.length > 0
+        ? `Le développement narratif met notamment l'accent sur ${keywords.slice(0, 2).join(' et ')}.`
+        : "Le développement narratif reste centré sur les actions essentielles et leur portée morale.";
+
+    const conclusion = "En résumé, l'histoire montre comment les personnages traversent les difficultés et en tirent une leçon humaine claire.";
+
+    return [intro, fallbackBody, themeSentence, keywordSentence, conclusion]
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function extractMainCharacters(text, stopWords) {
+    const matches = text.match(/\b[A-ZÉÈÊÀÂÎÏÔÖÙÛÜÇ][a-zàâäéèêëïîôöùûüç]+\b/g) || [];
+    const blocked = new Set(['Le', 'La', 'Les', 'Un', 'Une', 'Dans', 'Sur', 'En', 'Ce', 'Cette', 'Il', 'Elle']);
+    const freq = new Map();
+
+    matches.forEach((m) => {
+        if (blocked.has(m)) return;
+        const lower = m.toLowerCase();
+        if (stopWords.has(lower)) return;
+        freq.set(m, (freq.get(m) || 0) + 1);
+    });
+
+    return [...freq.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map((x) => x[0]);
+}
+
+function inferThemes(text) {
+    const t = text.toLowerCase();
+    const themes = [];
+    if (/\b(frère|famille|mère|père|soeur|fils|fille)\b/.test(t)) themes.push('la famille');
+    if (/\b(voyage|île|mer|radeau|chemin|route)\b/.test(t)) themes.push('le voyage');
+    if (/\b(roi|reine|pouvoir|ordre|autorité)\b/.test(t)) themes.push('le pouvoir');
+    if (/\b(peur|danger|mort|souffrance|épreuve)\b/.test(t)) themes.push('l’épreuve');
+    if (/\b(amitié|amour|aider|solidarité|protéger)\b/.test(t)) themes.push('les liens humains');
+    return themes.slice(0, 3);
+}
+
+function capitalizeFirst(text) {
+    if (!text) return text;
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function ensureSentenceEnd(text) {
+    if (!text) return text;
+    return /[.!?…]$/.test(text) ? text : text + '.';
+}
+
+function splitIntoSentences(text) {
+    const parts = text
+        .replace(/\s+/g, ' ')
+        .split(/(?<=[.!?…])\s+/)
+        .map((s) => s.trim())
+        .filter((s) => countWords(s) >= 5)
+        .filter((s) => !/\b(image|illustration|écoutez|ecoutez|chapitre|menu|accueil|audio)\b/i.test(s))
+        .filter((s) => {
+            const letters = (s.match(/[a-zàâäéèêëïîôöœùûüçæ]/gi) || []).length;
+            const symbols = (s.match(/[\[\]{}#|_]/g) || []).length;
+            return letters >= 20 && symbols <= 2;
+        });
+
+    return parts.length > 0 ? parts : [text];
+}
+
+function extractMeaningfulWords(text, stopWords) {
+    return text
+        .toLowerCase()
+        .split(/[^a-zàâäéèêëïîôöœùûüçæ]+/)
+        .filter((w) => w.length > 2 && !stopWords.has(w));
+}
+
+function truncateToWordLimit(text, maxWords) {
+    const words = text.split(/\s+/).filter(Boolean);
+    if (words.length <= maxWords) return text;
+    return words.slice(0, maxWords).join(' ') + '...';
+}
+
+function countWords(text) {
+    return text.split(/\s+/).filter(Boolean).length;
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+</script>
+
+</body>
+</html>
